@@ -1,0 +1,25 @@
+---
+- name: 一键部署 Nginx 并修改主页
+  hosts: linux_node
+  gather_facts: yes
+  tasks:
+    - name: 1. 打印目标机系统信息
+      debug:
+        msg: "正在配置 {{ ansible_distribution }} 系统"
+
+    - name: 2. 安装 Nginx (根据系统自动调用 yum 或 apt)
+      package:
+        name: nginx
+        state: present
+
+    - name: 3. 确保 Nginx 服务在运行并设置开机自启
+      service:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: 4. 覆盖默认主页文件 (写入你想要的内容)
+      copy:
+        content: "<h1>Hello! 这是被 Ansible 自动部署的网页！</h1>"
+        dest: /usr/share/nginx/html/index.html
+        mode: '0644'

@@ -1,0 +1,41 @@
+---
+- name: 一键清理系统日志和临时文件
+  hosts: linux_node
+  become: yes  # 确保有 root 权限
+  tasks:
+    - name: 1. 打印清理前的磁盘使用情况
+      shell: df -h / | tail -n 1
+      register: df_before
+
+    - name: 2. 清空 /var/log 下的常见文本日志 (保留文件，清空内容)
+      shell: |
+        for log in /var/log/messages /var/log/secure /var/log/cron /var/log/maillog /var/log/boot.log; do
+          if [ -f "$log" ]; then
+            > "$log"
+            echo "已清理: $log"
+          fi
+        done
+      register: clean_text_logs
+
+    - name: 3. 清理 systemd 日志 (只保留最近 3 天的)
+      shell: journalctl --vacuum-time=3d
+      register: clean_journal
+
+    - name: 4. 清理 /tmp 目录下超过 7 天未修改的临时文件
+      shell: find /tmp -type f -atime +7 -delete
+      ignore_errors: yes
+
+    - name: 5. 打印清理后的磁盘使用情况
+      shell: df -h / | tail -n 1
+      register: df_after
+
+    - name: 6. 输出清理结果
+      debug:
+        msg: 
+          - "=== 文本日志清理结果 ==="
+          - "{{ clean_text_logs.stdout_lines | default(['无']) }}"
+          - "=== Systemd 日志清理结果 ==="
+          - "{{ clean_journal.stdout_lines | default(['无']) }}"
+          - "=== 磁盘空间变化 ==="
+          - "清理前: {{ df_before.stdout }}"
+          - "清理后: {{ df_after.stdout }}"

@@ -1,0 +1,17 @@
+# 忽略所有数据目录（防止把大文件推上去）
+data/
+*-data/
+es-data/
+mysql/
+clickhouse/
+kafka-data/
+*.tar
+*.gz
+*.zip
+
+# 忽略日志和缓存
+logs/
+*.log
+.DS_Store
+venv/
+__pycache__/

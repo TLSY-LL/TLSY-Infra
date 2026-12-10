@@ -1,0 +1,33 @@
+services:
+  sun-panel:
+    image: hslr/sun-panel:latest
+    container_name: sun-panel
+    restart: always
+    ports:
+      - "3002:3002" # 导航页访问端口
+    volumes:
+      - ./conf:/app/conf        # 配置文件
+      - ./uploads:/app/uploads  # 上传的图标/壁纸
+      - ./database:/app/database # 数据库文件（必须，否则数据会丢）
+    networks:
+      - 1panel-network
+
+  sun-panel-helper:
+    image: madrays/sun-panel-helper:latest
+    container_name: sun-panel-helper
+    restart: always
+    ports:
+      - "33002:80" # Helper 前端访问端口
+    environment:
+      - BACKEND_PORT=3001
+    volumes:
+      # 关键：Helper 需要读写 Sun-Panel 的 custom 目录
+      - ./conf/custom:/app/backend/custom
+      - ./helper-data:/app/backend/data
+      - ./helper-backups:/app/backend/backups
+    networks:
+      - 1panel-network
+
+networks:
+  1panel-network:
+    external: true

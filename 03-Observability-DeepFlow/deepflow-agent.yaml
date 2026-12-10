@@ -1,0 +1,12 @@
+controller-ips:
+  - 192.168.148.22
+controller-port: 30035
+vtap-group-id-request: 'g-Z5gVkAc4GT
+g-GvCgWDrTJa'
+
+analyzer_ip: 192.168.148.22
+analyzer_port: 30033
+proxy_controller_ip: 192.168.148.22
+proxy_controller_port: 30035
+
+tap_interface_regex: "^(ens33|docker.*|veth.*)$"

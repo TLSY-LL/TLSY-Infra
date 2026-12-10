@@ -1,0 +1,20 @@
+---
+- name: 在 33 号机部署 Kafka
+  hosts: 33_host
+  tasks:
+    - name: 1. 确保目标目录存在
+      file:
+        path: /root/kafka
+        state: directory
+        mode: '0755'
+
+    - name: 2. 将 compose 文件推送到 33 号机
+      copy:
+        src: /ansible/kafka/docker-compose.yml
+        dest: /root/kafka/docker-compose.yml
+        mode: '0644'
+
+    - name: 3. 启动 Kafka 容器
+      shell: |
+        cd /root/kafka
+        docker compose up -d

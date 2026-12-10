@@ -1,0 +1,20 @@
+---
+- name: 用 Ansible 一键拉起 Docker 容器（原生命令版）
+  hosts: linux_node
+  tasks:
+    - name: 确保 Docker 已经安装并启动
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: 强制清理可能存在的旧容器（防止冲突）
+      shell: docker rm -f my-ansible-nginx || true
+
+    - name: 使用 shell 拉取镜像并运行容器
+      shell: docker run -d --name my-ansible-nginx -p 10071:80 --restart always nginx:alpine
+      register: docker_run_result
+
+    - name: 打印容器启动结果
+      debug:
+        msg: "容器已启动！ID: {{ docker_run_result.stdout[:12] }}"

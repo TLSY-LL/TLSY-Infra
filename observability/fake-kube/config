@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Config
+clusters:
+- cluster:
+    server: https://127.0.0.1:6443
+  name: fake-cluster
+contexts:
+- context:
+    cluster: fake-cluster
+    user: fake-user
+  name: fake-context
+current-context: fake-context
+users:
+- name: fake-user
+  user: {}

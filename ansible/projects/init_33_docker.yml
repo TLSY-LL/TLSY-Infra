@@ -1,0 +1,73 @@
+---
+- name: 初始化 33 号机并安装 Docker
+  hosts: 33_host
+  gather_facts: yes
+  tasks:
+    - name: 1. 备份原有源配置
+      shell: mkdir -p /etc/yum.repos.d/bak && mv /etc/yum.repos.d/*.repo /etc/yum.repos.d/bak/ 2>/dev/null || true
+
+    - name: 2. 配置阿里云 openEuler 24.03-LTS-SP1 镜像源
+      copy:
+        dest: /etc/yum.repos.d/openEuler.repo
+        content: |
+          [openEuler]
+          name=openEuler-24.03-LTS-SP1
+          baseurl=https://mirrors.aliyun.com/openeuler/openEuler-24.03-LTS-SP1/OS/$basearch/
+          enabled=1
+          gpgcheck=1
+          gpgkey=https://mirrors.aliyun.com/openeuler/openEuler-24.03-LTS-SP1/OS/$basearch/RPM-GPG-KEY-openEuler
+        mode: '0644'
+
+    - name: 3. 清理所有缓存（包括之前失败残留的缓存）
+      shell: dnf clean all && rm -rf /var/cache/dnf/*
+
+    - name: 4. 重建 dnf 缓存
+      shell: dnf makecache
+
+    - name: 5. 安装 dnf-plugins-core (用于添加 Docker 源)
+      dnf:
+        name: dnf-plugins-core
+        state: present
+
+    - name: 6. 添加阿里云 Docker CE 仓库
+      shell: dnf config-manager --add-repo https://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo
+
+    - name: 7. 修正 Docker CE 源的 $releasever 变量 (openEuler 需强制指向 8)
+      replace:
+        path: /etc/yum.repos.d/docker-ce.repo
+        regexp: '\$releasever'
+        replace: '8'
+
+    - name: 8. 安装 Docker 及其组件
+      dnf:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+
+    - name: 9. 配置 Docker 国内镜像加速器
+      copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          {
+            "registry-mirrors": [
+              "https://docker.1ms.run",
+              "https://docker.m.daocloud.io",
+              "https://docker.xuanyuan.me"
+            ]
+          }
+      notify: restart docker
+
+    - name: 10. 启动 Docker 并设置开机自启
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+  handlers:
+    - name: restart docker
+      systemd:
+        name: docker
+        state: restarted
