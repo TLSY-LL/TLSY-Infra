@@ -1,0 +1,11 @@
+filebeat.inputs:
+- type: log
+  enabled: true
+  paths:
+    - /var/log/messages   # 采集系统日志
+
+output.kafka:
+  hosts: ["192.168.148.33:9092"]
+  topic: "app-logs"       # 发给咱们刚才建好的 Topic
+  partition.round_robin:
+    reachable_only: false
